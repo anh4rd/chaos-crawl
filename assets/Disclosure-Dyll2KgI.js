@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CU_pEDDh.js";var t=e();function n({summary:e,children:n,variant:r,className:i=``,...a}){return(0,t.jsxs)(`details`,{...a,className:`disclosure${r?` disclosure--${r}`:``} ${i}`.trim(),children:[(0,t.jsx)(`summary`,{children:e}),n]})}export{n as t};

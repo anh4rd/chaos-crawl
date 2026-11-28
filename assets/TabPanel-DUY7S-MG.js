@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CU_pEDDh.js";var t=e();function n({id:e,labelledBy:n,active:r,children:i}){return(0,t.jsx)(`div`,{id:e,className:`tab-panel`,role:`tabpanel`,"aria-labelledby":n,hidden:!r,tabIndex:r?0:-1,children:i})}export{n as t};

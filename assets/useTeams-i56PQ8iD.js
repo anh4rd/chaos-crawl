@@ -1,0 +1,1 @@
+import{i as e}from"./index-DWuSGjm-.js";import{t}from"./useRealtimeQuery-BAW5CnL0.js";var n=[],r=t=>e.from(`teams`).select(`id, name, avatar_url`).order(`name`).abortSignal(t);function i(){return t(`teams`,r,n)}export{i as t};

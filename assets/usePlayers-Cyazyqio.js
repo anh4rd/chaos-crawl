@@ -1,1 +1,0 @@
-import{i as e}from"./index-jlQFQJaD.js";import{t}from"./useRealtimeQuery-BqLE3SAT.js";var n=[],r=t=>e.from(`players`).select(`*`).abortSignal(t);function i(){return t(`players`,r,n)}export{i as t};
