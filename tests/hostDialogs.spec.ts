@@ -37,10 +37,9 @@ async function openHost(
   );
   await page.goto(`#/host/live/${sessionId}`);
   if (!lobby)
-    await activateByKeyboard(
-      page,
-      page.getByRole("button", { name: "Host", exact: true }),
-    );
+    await expect(
+      page.getByRole("region", { name: "Host controls", exact: true }),
+    ).toBeVisible();
   return backend;
 }
 
@@ -62,12 +61,14 @@ async function expectModalKeyboard(
   await expect(trigger).toBeFocused();
 }
 
-async function openBreakMenu(page: Page) {
+async function openBreakControls(page: Page) {
   await activateByKeyboard(
     page,
-    page.getByRole("button", { name: "Game", exact: true }),
+    page.getByRole("button", { name: "Host", exact: true }),
   );
-  await activateByKeyboard(page, page.locator(".host-break-panel summary"));
+  await expect(
+    page.getByRole("button", { name: "Edit break timer", exact: true }),
+  ).toBeVisible();
 }
 
 test("round override is a keyboard modal and cancellation never advances the round", async ({
@@ -125,7 +126,7 @@ test("break timer editor contains keyboard focus and preserves the save contract
   page,
 }) => {
   const backend = await openHost(page, { onBreak: true });
-  await openBreakMenu(page);
+  await openBreakControls(page);
   const trigger = page.getByRole("button", {
     name: "Edit break timer",
     exact: true,
@@ -260,7 +261,7 @@ test("break save remains modal and cannot be dismissed while its write is pendin
     await route.fallback();
   });
   try {
-    await openBreakMenu(page);
+    await openBreakControls(page);
     const trigger = page.getByRole("button", {
       name: "Edit break timer",
       exact: true,
@@ -401,7 +402,7 @@ for (const editor of ["break", "challenge"] as const) {
     page,
   }) => {
     const backend = await openHost(page, { onBreak: true });
-    if (editor === "break") await openBreakMenu(page);
+    if (editor === "break") await openBreakControls(page);
     const trigger = page.getByRole("button", {
       name: editor === "break" ? "Edit break timer" : "Edit next challenge",
       exact: true,

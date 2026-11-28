@@ -27,9 +27,20 @@ async function openRounds(
     page,
     page.getByRole("button", { name: "Host", exact: true }),
   );
-  const plan = page.locator(".content-panel").filter({
-    has: page.getByRole("heading", { name: "Control overrides", exact: true }),
+  const plan = page.getByRole("tabpanel", {
+    name: "Controls",
+    exact: true,
   });
+  const challengeTitle =
+    options.currentRound === 2 ? "Second entrance" : "Make an entrance";
+  await expect(
+    plan.getByRole("region", { name: challengeTitle, exact: true }),
+  ).toBeVisible();
+  await activateByKeyboard(
+    page,
+    plan.locator(".control-console__more summary"),
+  );
+  await expect(plan.getByLabel("Choose round")).toBeVisible();
   return { backend, plan };
 }
 
@@ -237,9 +248,17 @@ test("active break shows its own controls and the next challenge", async ({
     page.getByRole("button", { name: "Game", exact: true }),
   );
   const breakPanel = page.locator(".host-break-panel");
-  await expect(breakPanel.getByText("Take a breather")).toBeVisible();
+  await expect(breakPanel).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Host controls" })
+      .getByRole("heading", { name: "BREAK IN PROGRESS" }),
+  ).toBeVisible();
   await expect(
     breakPanel.getByRole("heading", { name: "Second entrance" }),
+  ).toBeVisible();
+  await expect(
+    breakPanel.getByRole("button", { name: "Edit next challenge" }),
   ).toBeVisible();
   backend.verify();
 });
@@ -255,6 +274,10 @@ test("completed overrides prevent changing rounds or editing challenges", async 
   await expect(
     plan.getByRole("button", { name: "Edit selected challenge" }),
   ).toBeDisabled();
+  await activateByKeyboard(
+    page,
+    plan.locator(".control-console__panel--end summary"),
+  );
   await expect(
     plan.getByRole("button", { name: "Open memories and social assets" }),
   ).toBeVisible();
@@ -278,7 +301,7 @@ test("overrides edit and run the timer and open challenge review", async ({
   await expect(plan.getByRole("button", { name: "Pause timer" })).toBeVisible();
   await activateByKeyboard(
     page,
-    plan.getByRole("button", { name: "Edit timer" }),
+    plan.getByRole("button", { name: "Edit round timer" }),
   );
   const dialog = page.getByRole("dialog", { name: "Edit round timer" });
   await dialog.getByLabel("Minutes remaining").fill("3");
@@ -319,10 +342,14 @@ test("finish action opens memories only after the backend confirms completion", 
   page,
 }) => {
   const { backend, plan } = await openRounds(page);
+  await activateByKeyboard(
+    page,
+    plan.locator(".control-console__panel--end summary"),
+  );
   page.on("dialog", (dialog) => void dialog.accept());
   backend.failures.add("cc_host_complete_game_session");
   const finish = plan.getByRole("button", {
-    name: "Finish game and open end phase",
+    name: "End game and open end phase",
   });
   await activateByKeyboard(page, finish);
   await expect(page.getByRole("alert")).toContainText(
@@ -348,7 +375,7 @@ test("override shortcuts preserve keyboard focus on the destination tab", async 
     plan.getByRole("button", { name: "View all challenges and times" }),
   );
   const schedule = page.getByRole("tab", {
-    name: "Game schedule",
+    name: "Schedule",
     exact: true,
   });
   await expect(schedule).toBeFocused();
@@ -404,16 +431,9 @@ test("shared stage/plan reference selects local rounds and preserves read-only a
     breakPanel.getByRole("region", { name: /Next main challenge/ }),
   ).toContainText("Team portrait");
   await expect(breakPanel.getByText("Equipment: Camera, Props")).toBeVisible();
-  await breakPanel.getByRole("button", { name: "Edit challenge" }).click();
+  await breakPanel.getByRole("button", { name: "Edit next challenge" }).click();
   await expect(example.getByRole("status")).toHaveText(
     "Sample challenge edit selected locally.",
-  );
-  await breakPanel.locator("summary").click();
-  await breakPanel.getByRole("button", { name: "Pause break" }).click();
-  await expect(breakPanel.getByText("PAUSED", { exact: true })).toBeVisible();
-  await breakPanel.getByRole("button", { name: "Start next round" }).click();
-  await expect(example.getByRole("status")).toHaveText(
-    "Sample next round started locally.",
   );
   expect(backend.requests).toEqual([]);
   backend.verify();
@@ -430,17 +450,14 @@ test("override reference changes local state without backend requests", async ({
       exact: true,
     }),
   });
+  await example.locator(".control-console__more summary").click();
   await example.getByLabel("Choose round").selectOption("two");
   page.once("dialog", (dialog) => void dialog.accept());
-  await activateByKeyboard(
-    page,
-    example.getByRole("button", { name: "Change round" }),
-  );
+  await example.getByRole("button", { name: "Change round" }).click();
   await expect(example.getByText("Sample round 2 selected.")).toBeVisible();
-  await activateByKeyboard(
-    page,
-    example.getByRole("button", { name: "Start timer", exact: true }),
-  );
+  await example
+    .getByRole("button", { name: "Start timer", exact: true })
+    .click();
   await expect(
     example.getByRole("button", { name: "Pause timer" }),
   ).toBeVisible();
@@ -531,7 +548,12 @@ for (const participating of [false, true]) {
     );
     await page.goto("#/host/live/test-session");
     const breakPanel = page.locator(".host-break-panel");
-    await expect(breakPanel.getByText("Take a breather")).toBeVisible();
+    await expect(breakPanel).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: "Host controls" })
+        .getByRole("heading", { name: "BREAK IN PROGRESS" }),
+    ).toBeVisible();
     const next = breakPanel.getByRole("region", {
       name: /Next main challenge/,
     });
@@ -545,7 +567,9 @@ for (const participating of [false, true]) {
     await expect(next.getByText("Equipment: Camera, Props")).toBeVisible();
     await expect(next.getByText("Setup: Choose a photo spot.")).toBeVisible();
     await expect(next.getByText("Preparation: Gather everyone.")).toBeVisible();
-    const challengeEdit = next.getByRole("button", { name: "Edit challenge" });
+    const challengeEdit = next.getByRole("button", {
+      name: "Edit next challenge",
+    });
     await activateByKeyboard(page, challengeEdit);
     const challengeDialog = page.getByRole("dialog", {
       name: "Update challenge",
@@ -581,24 +605,28 @@ for (const participating of [false, true]) {
     await expect(
       controls.getByLabel("Host control recovery actions"),
     ).toHaveCount(0);
-    const menu = breakPanel.locator("summary");
-    await activateByKeyboard(page, menu);
+    const pageWidth = await page.evaluate(() => ({
+      client: document.documentElement.clientWidth,
+      scroll: document.documentElement.scrollWidth,
+      overflow: [...document.querySelectorAll("body *")]
+        .map((element) => ({
+          tag: element.tagName,
+          className:
+            typeof element.className === "string" ? element.className : "",
+          right: Math.round(element.getBoundingClientRect().right),
+        }))
+        .filter(
+          (element) => element.right > document.documentElement.clientWidth,
+        )
+        .slice(0, 5),
+    }));
     expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth <=
-          document.documentElement.clientWidth,
-      ),
+      pageWidth.scroll <= pageWidth.client,
+      JSON.stringify(pageWidth),
     ).toBe(true);
-    await page.keyboard.press("Escape");
-    await expect(menu).toBeFocused();
-    await activateByKeyboard(page, menu);
-    await activateByKeyboard(
-      page,
-      breakPanel.getByRole("button", { name: "Pause break" }),
-    );
-    await expect(breakPanel.getByText("PAUSED", { exact: true })).toBeVisible();
-    const edit = breakPanel.getByRole("button", { name: "Edit break timer" });
+    const edit = page.getByRole("button", {
+      name: "Edit break length or end time",
+    });
     await activateByKeyboard(page, edit);
     const dialog = page.getByRole("dialog", {
       name: "Edit the time until the next round",
@@ -623,14 +651,15 @@ for (const participating of [false, true]) {
             "remaining_seconds" in request.body &&
             request.body.remaining_seconds === 120 &&
             "is_running" in request.body &&
-            request.body.is_running === false,
+            request.body.is_running === true,
         ),
       )
       .toBe(true);
-    await activateByKeyboard(
-      page,
-      breakPanel.getByRole("button", { name: "Start next round" }),
-    );
+    const startNow = page.getByRole("button", {
+      name: "Start Now",
+      exact: true,
+    });
+    await activateByKeyboard(page, startNow);
     await expect
       .poll(
         () =>
@@ -669,7 +698,7 @@ test("break advancement failure stays visible and allows a retry", async ({
   await expect(panel.getByText("Equipment: Not specified")).toBeVisible();
   await activateByKeyboard(
     page,
-    panel.getByRole("button", { name: "Edit challenge" }),
+    panel.getByRole("button", { name: "Edit next challenge" }),
   );
   const challengeDialog = page.getByRole("dialog", {
     name: "Update challenge",
@@ -681,8 +710,7 @@ test("break advancement failure stays visible and allows a retry", async ({
     challengeDialog.getByText(/isn't linked to a saved plan/),
   ).toBeVisible();
   await page.keyboard.press("Escape");
-  await activateByKeyboard(page, panel.locator("summary"));
-  const start = panel.getByRole("button", { name: "Start next round" });
+  const start = page.getByRole("button", { name: "Start Now", exact: true });
   let release = () => {};
   const pending = new Promise<void>((resolve) => {
     release = resolve;

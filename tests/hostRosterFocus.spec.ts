@@ -95,9 +95,8 @@ test("cancelled and failed connected removals preserve the focused row and exact
   });
   await page.goto("#/admin");
   await expect(
-    page.getByRole("heading", { name: "Run the game", exact: true }),
+    page.getByRole("navigation", { name: "Host navigation" }),
   ).toBeVisible();
-  await page.waitForLoadState("networkidle");
   await activateByKeyboard(
     page,
     page
@@ -134,9 +133,8 @@ test("confirmed connected deletion restores focus after the real mocked Realtime
   });
   await page.goto("#/admin");
   await expect(
-    page.getByRole("heading", { name: "Run the game", exact: true }),
+    page.getByRole("navigation", { name: "Host navigation" }),
   ).toBeVisible();
-  await page.waitForLoadState("networkidle");
   await activateByKeyboard(
     page,
     page

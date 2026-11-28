@@ -1,12 +1,19 @@
-import { expect, test } from "@playwright/test";
-import { activateByKeyboard, tabTo } from "./support/keyboard";
+import { expect, test, type Page } from "@playwright/test";
+import { activateByKeyboard } from "./support/keyboard";
 import { installSessionBackend } from "./support/sessionBackend";
 import { seedRewardControls } from "./support/rewardControls";
 
-for (const [method, label, teamsEnabled] of [
-  ["voting", "Vote", false],
-  ["host_awards", "Host choose", true],
-  ["audience_cheers", "Audience cheers", false],
+async function openPointReview(page: Page) {
+  await page.locator(".control-console__more summary").click();
+  await page
+    .getByRole("button", { name: "Review or open challenge voting" })
+    .click();
+}
+
+for (const [method, teamsEnabled] of [
+  ["voting", false],
+  ["host_awards", true],
+  ["audience_cheers", false],
 ] as const) {
   test(`${method} review uses current challenge settings in the start payload`, async ({
     page,
@@ -26,53 +33,20 @@ for (const [method, label, teamsEnabled] of [
     };
     await page.goto("#/host/live/test-session");
     await page.getByRole("button", { name: "Host", exact: true }).click();
-    await page
-      .getByRole("region", { name: "Host controls", exact: true })
-      .getByRole("button", { name: "Review", exact: true })
-      .click();
-    const panel = page.getByRole("dialog", {
-      name: "Review points and voting",
-      exact: true,
+    await openPointReview(page);
+    const panel = page.locator(".reward-review");
+    const challenge = panel.getByRole("combobox", { name: "Challenge" });
+    const rewardMethod = panel.getByRole("combobox", {
+      name: "Reward method",
     });
-    await expect(panel.getByText("Round 1 · Make an entrance")).toBeVisible();
-    await expect(
-      panel.getByRole("combobox", { name: "Challenge" }),
-    ).toHaveCount(0);
-    const settings = panel.getByLabel("Reward settings");
-    await expect(settings).toContainText(
-      teamsEnabled ? "Teams" : "Individual players",
-    );
-    await expect(settings).toContainText("45");
-    await expect(settings.getByRole("combobox")).toHaveCount(0);
-    await expect(settings.getByRole("spinbutton")).toHaveCount(0);
-    const methods = panel.getByRole("group", {
-      name: "Choose a reward method",
+    const target = panel.getByRole("combobox", {
+      name: "Reward players or teams?",
     });
-    for (const name of ["Host choose", "Audience cheers", "Vote"]) {
-      const option = methods.getByRole("button", { name, exact: true });
-      await expect(option).toBeVisible();
-      await expect
-        .poll(() =>
-          option
-            .locator("img")
-            .evaluate((image: HTMLImageElement) => image.naturalWidth),
-        )
-        .toBeGreaterThan(0);
-      const box = await option.boundingBox();
-      expect(box).not.toBeNull();
-      if (box) expect(Math.abs(box.width - box.height)).toBeLessThan(2);
-    }
-    if (method === "voting")
-      await page.screenshot({
-        path: test.info().outputPath("round-review.png"),
-      });
-    await activateByKeyboard(
-      page,
-      methods.getByRole("button", { name: label, exact: true }),
-    );
-    await expect(
-      methods.getByRole("button", { name: label, exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
+    const points = panel.getByRole("spinbutton", { name: "Points per winner" });
+    await expect(challenge).toHaveValue("test-challenge");
+    await expect(target).toHaveValue(teamsEnabled ? "team" : "player");
+    await expect(points).toHaveValue("45");
+    await rewardMethod.selectOption(method);
     await activateByKeyboard(
       page,
       panel.getByRole("button", { name: "Start reward flow", exact: true }),
@@ -110,11 +84,8 @@ test("review retains enabled-method selection when the plan does not choose in g
   backend.session.reward_methods = ["voting", "host_awards"];
   await page.goto("#/host/live/test-session");
   await page.getByRole("button", { name: "Host", exact: true }).click();
-  await page
-    .getByRole("region", { name: "Host controls" })
-    .getByRole("button", { name: "Review", exact: true })
-    .click();
-  const panel = page.getByRole("dialog", { name: "Review points and voting" });
+  await openPointReview(page);
+  const panel = page.locator(".reward-review");
   await expect(
     panel.getByRole("combobox", { name: "Reward method" }).locator("option"),
   ).toHaveCount(2);
@@ -137,75 +108,34 @@ test("review allows overriding target and points while preserving defaults on re
   };
   await page.goto("#/host/live/test-session");
   await page.getByRole("button", { name: "Host", exact: true }).click();
-  const trigger = page
-    .getByRole("region", { name: "Host controls" })
-    .getByRole("button", { name: "Review", exact: true });
-  await activateByKeyboard(page, trigger);
-  const panel = page.getByRole("dialog", { name: "Review points and voting" });
-  const target = panel.getByRole("combobox", { name: "Rewarding" });
+  await openPointReview(page);
+  const panel = page.locator(".reward-review");
+  const target = panel.getByRole("combobox", {
+    name: "Reward players or teams?",
+  });
   const points = panel.getByRole("spinbutton", { name: "Points per winner" });
-  const settings = panel.getByLabel("Reward settings");
-  await expect(settings).toContainText("Teams");
-  await expect(settings).toContainText("20");
-  await expect(target).toHaveCount(0);
-  await activateByKeyboard(
-    page,
-    settings.getByRole("button", { name: "Edit reward settings" }),
-  );
   await expect(target).toHaveValue("team");
   await expect(points).toHaveValue("20");
-  await tabTo(page, target);
-  await page.keyboard.press("i");
-  await expect(target).toHaveValue("player");
-  await tabTo(page, points);
-  await points.fill("-1");
-  await activateByKeyboard(
-    page,
-    settings.getByRole("button", { name: "Done reward settings" }),
-  );
-  await expect(points).toBeVisible();
-  await expect(points).toBeFocused();
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.type("37");
-  const reads = backend.requests.filter(
-    (r) => r.name === "cc_game_session_challenges" && r.method === "GET",
-  ).length;
-  await expect
-    .poll(
-      () =>
-        backend.requests.filter(
-          (r) => r.name === "cc_game_session_challenges" && r.method === "GET",
-        ).length,
-      { timeout: 10000 },
-    )
-    .toBeGreaterThan(reads);
-  await expect(target).toHaveValue("player");
+  await target.selectOption("player");
+  await points.fill("37");
   await expect(points).toHaveValue("37");
+  await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Host", exact: true }).click();
+  await openPointReview(page);
+  const reopened = page.locator(".reward-review");
+  const reopenedTarget = reopened.getByRole("combobox", {
+    name: "Reward players or teams?",
+  });
+  const reopenedPoints = reopened.getByRole("spinbutton", {
+    name: "Points per winner",
+  });
+  await expect(reopenedTarget).toHaveValue("team");
+  await expect(reopenedPoints).toHaveValue("20");
+  await reopenedTarget.selectOption("player");
+  await reopenedPoints.fill("0");
   await activateByKeyboard(
     page,
-    settings.getByRole("button", { name: "Done reward settings" }),
-  );
-  await expect(target).toHaveCount(0);
-  await expect(settings).toContainText("Individual players");
-  await expect(settings).toContainText("37");
-  await page.keyboard.press("Escape");
-  await activateByKeyboard(page, trigger);
-  await expect(settings).toContainText("Teams");
-  await expect(settings).toContainText("20");
-  await activateByKeyboard(
-    page,
-    settings.getByRole("button", { name: "Edit reward settings" }),
-  );
-  await expect(target).toHaveValue("team");
-  await expect(points).toHaveValue("20");
-  await tabTo(page, target);
-  await page.keyboard.press("i");
-  await tabTo(page, points);
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.type("0");
-  await activateByKeyboard(
-    page,
-    panel.getByRole("button", { name: "Start reward flow" }),
+    reopened.getByRole("button", { name: "Start reward flow" }),
   );
   await expect
     .poll(
@@ -229,7 +159,7 @@ test("review allows overriding target and points while preserving defaults on re
   backend.verify();
 });
 
-test("in-game choice respects disabled methods and requires teams for a team game", async ({
+test("reward setup disables unavailable methods and team targets without teams", async ({
   page,
 }) => {
   const backend = await installSessionBackend(page, { host: true });
@@ -240,46 +170,23 @@ test("in-game choice respects disabled methods and requires teams for a team gam
   backend.session.reward_methods = ["voting"];
   await page.goto("#/host/live/test-session");
   await page.getByRole("button", { name: "Host", exact: true }).click();
-  await page
-    .getByRole("region", { name: "Host controls" })
-    .getByRole("button", { name: "Review", exact: true })
-    .click();
-  const panel = page.getByRole("dialog", { name: "Review points and voting" });
-  const methods = panel.getByRole("group", { name: "Choose a reward method" });
-  await expect(
-    methods.getByRole("button", { name: "Host choose" }),
-  ).toBeDisabled();
-  await expect(
-    methods.getByRole("button", { name: "Audience cheers" }),
-  ).toBeDisabled();
-  await expect(methods.getByRole("button", { name: "Vote" })).toBeEnabled();
-  await activateByKeyboard(
-    page,
-    panel.getByRole("button", { name: "Edit reward settings" }),
+  await openPointReview(page);
+  const panel = page.locator(".reward-review");
+  const method = panel.getByRole("combobox", { name: "Reward method" });
+  const target = panel.getByRole("combobox", {
+    name: "Reward players or teams?",
+  });
+  await expect(target.locator('option[value="team"]')).toHaveJSProperty(
+    "disabled",
+    true,
   );
-  await expect(
-    panel
-      .getByRole("combobox", { name: "Rewarding" })
-      .locator('option[value="team"]'),
-  ).toHaveJSProperty("disabled", true);
-  await activateByKeyboard(
-    page,
-    panel.getByRole("button", { name: "Start reward flow" }),
-  );
-  await expect(panel.getByRole("alert")).toContainText(
-    "Create teams before rewarding a team.",
-  );
-  expect(
-    backend.requests.filter(
-      (r) => r.name === "cc_host_start_session_reward_round",
-    ),
-  ).toEqual([]);
+  await expect(method.locator("option")).toHaveCount(1);
+  await expect(method).toHaveValue("voting");
+  await expect(target).toHaveValue("team");
   backend.verify();
 });
 
-test("reward choices remain square and readable at a narrow viewport", async ({
-  page,
-}) => {
+test("reward setup remains readable at a narrow viewport", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   const backend = await installSessionBackend(page, { host: true });
   backend.rows.host_games = [
@@ -287,39 +194,20 @@ test("reward choices remain square and readable at a narrow viewport", async ({
   ];
   await page.goto("#/host/live/test-session");
   await page.getByRole("button", { name: "Host", exact: true }).click();
-  await page
-    .getByRole("region", { name: "Host controls" })
-    .getByRole("button", { name: "Review", exact: true })
-    .click();
-  const panel = page.getByRole("dialog", { name: "Review points and voting" });
-  const methods = panel.getByRole("group", { name: "Choose a reward method" });
-  await expect(methods).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath("round-review.png") });
-  const summary = panel.getByLabel("Reward settings");
-  const target = await summary.getByText("Rewarding").boundingBox();
-  const points = await summary.getByText("Points per winner").boundingBox();
-  expect(target).not.toBeNull();
-  expect(points).not.toBeNull();
-  await activateByKeyboard(
-    page,
-    summary.getByRole("button", { name: "Edit reward settings" }),
-  );
-  const targetControl = summary.getByRole("combobox", { name: "Rewarding" });
-  const targetBox = await targetControl.boundingBox();
-  expect(targetBox?.width).toBeGreaterThan(150);
-  const boxes = await Promise.all(
-    ["Host choose", "Audience cheers", "Vote"].map((name) =>
-      methods.getByRole("button", { name, exact: true }).boundingBox(),
-    ),
-  );
-  for (const box of boxes) {
-    expect(box).not.toBeNull();
-    if (box) expect(Math.abs(box.width - box.height)).toBeLessThan(2);
-  }
-  if (boxes[0] && boxes[1] && boxes[2]) {
-    expect(boxes[0].y).toBe(boxes[1].y);
-    expect(boxes[1].y).toBe(boxes[2].y);
-  }
+  await openPointReview(page);
+  const panel = page.locator(".reward-review");
+  await expect(
+    panel.getByRole("combobox", { name: "Challenge" }),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("combobox", { name: "Reward method" }),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("combobox", { name: "Reward players or teams?" }),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("spinbutton", { name: "Points per winner" }),
+  ).toBeVisible();
   backend.verify();
 });
 
@@ -374,10 +262,7 @@ for (const method of ["host_awards", "audience_cheers"] as const) {
       await page
         .getByRole("button", { name: "Continue reward flow", exact: true })
         .click();
-      const panel = page.getByRole("dialog", {
-        name: "Review points and voting",
-        exact: true,
-      });
+      const panel = page.locator(".reward-review");
       const confirm = panel.getByRole("button", {
         name: "Confirm winners & award points",
         exact: true,
@@ -452,10 +337,7 @@ test("published reward can return everyone to the game with the existing release
   await page
     .getByRole("button", { name: "Continue reward flow", exact: true })
     .click();
-  const panel = page.getByRole("dialog", {
-    name: "Review points and voting",
-    exact: true,
-  });
+  const panel = page.locator(".reward-review");
   await activateByKeyboard(
     page,
     panel.getByRole("button", { name: "Return everyone to game", exact: true }),
@@ -473,6 +355,8 @@ test("published reward can return everyone to the game with the existing release
       (r) => r.name === "cc_host_release_session_reward_round",
     )?.body,
   ).toEqual({ p_reward_round_id: "reward-1" });
-  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText(
+    "Everyone has been returned to the game.",
+  );
   backend.verify();
 });

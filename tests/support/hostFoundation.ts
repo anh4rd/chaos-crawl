@@ -72,5 +72,9 @@ export async function installHostFoundation(page: Page) {
     host: { id: "empty-host", display_name: null, email: null },
     games: backend.rows.host_games,
   };
+  backend.responses.cc_super_admin_host_challenges = {
+    liked: [],
+    created: [],
+  };
   return backend;
 }

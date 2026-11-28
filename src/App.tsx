@@ -15,6 +15,10 @@ const SessionSecretSlideshow = lazy(
 const VoteResults = lazy(() => import("./pages/VoteResults"));
 const SessionPlayerGame = lazy(() => import("./pages/SessionPlayerGame"));
 const HostLiveSession = lazy(() => import("./pages/HostLiveSession"));
+const LegacyJoin = lazy(() => import("./pages/LegacyJoin"));
+const LegacySlideshow = lazy(() => import("./pages/Slideshow"));
+const Admin = lazy(() => import("./pages/Admin"));
+const LegacyAdmin = lazy(() => import("./pages/Admin-legacy"));
 
 const HostLogin = lazy(() => import("./pages/HostLogin"));
 const InviteLanding = lazy(() => import("./pages/InviteLanding"));
@@ -41,11 +45,13 @@ export default function App() {
         {/* Existing player and live-game routes remain unchanged. */}
         <Route path="/" element={<Join />} />
         <Route path="/join" element={<Join />} />
+        <Route path="/legacy/join" element={<LegacyJoin />} />
         <Route path="/invite/:joinCode" element={<InviteLanding />} />
         <Route path="/demo/player" element={<PlayerDemo />} />
         <Route path="/styleguide" element={<Styleguide />} />
         <Route path="/component-test" element={<Styleguide />} />
         <Route path="/game" element={<Game />} />
+        <Route path="/slideshow" element={<LegacySlideshow />} />
         <Route path="/play/:joinCode/:page?" element={<SessionPlayerGame />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/vote" element={<Vote />} />
@@ -62,6 +68,8 @@ export default function App() {
         {/* Host authentication is separate from the player join flow. */}
         <Route path="/host/login" element={<HostLogin />} />
         <Route element={<HostGuard />}>
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/admin-legacy" element={<LegacyAdmin />} />
           <Route path="/challenge-review" element={<ChallengeReview />} />
           <Route path="/host/live/:sessionId" element={<HostLiveSession />} />
           <Route path="/host" element={<HostHub />} />

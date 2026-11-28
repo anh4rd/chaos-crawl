@@ -214,7 +214,7 @@ test("schedule statistics match the roster summary without changing their values
   await expect(stats.locator("dd")).toHaveText([
     "18:00",
     "18:10",
-    "2 items · 10 min",
+    "3 items · 10 min",
   ]);
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -248,7 +248,7 @@ test("schedule statistics match the roster summary without changing their values
   await expect(stats.locator("dd")).toHaveText([
     "18:00",
     "18:10",
-    "2 items · 10 min",
+    "3 items · 10 min",
   ]);
   backend.verify();
 });
@@ -261,7 +261,7 @@ test("schedule statistics retain unset times", async ({ page }) => {
   await expect(page.locator(".stat-summary dd")).toHaveText([
     "Not set",
     "Not set",
-    "2 items · 10 min",
+    "3 items · 10 min",
   ]);
   const firstTime = page.locator(".host-game-schedule__time").first();
   await expect(firstTime).toContainText("--:--");
@@ -551,7 +551,14 @@ for (const teamsEnabled of [false, true]) {
       ["voting", /\/openmoji\/1F5F3\.svg$/],
       ["final", /\/openmoji\/1F3C6\.svg$/],
     ] as const) {
-      const row = page.locator(`.host-game-schedule__item--${kind}`);
+      const row = page.locator(`.host-game-schedule__item--${kind}`).filter({
+        has: page
+          .locator(".host-game-schedule__row-summary")
+          .getByText(kind === "voting" ? "Vote" : "Final", {
+            exact: true,
+          }),
+      });
+      await expect(row).toHaveCount(1);
       await expect(row.locator(".host-game-schedule__details")).toBeHidden();
       await row.locator("summary").click();
       await expect(row.locator(".host-game-schedule__art img")).toBeVisible();

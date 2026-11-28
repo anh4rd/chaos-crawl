@@ -270,7 +270,7 @@ test("completed host controls provide the full session memories archive", async 
     .getByRole("button", { name: "Host", exact: true })
     .click();
   const tabs = page.getByRole("tablist", {
-    name: "Host management sections",
+    name: "Host workspace sections",
   });
   await expect(tabs.getByRole("tab", { name: "Memories" })).toBeVisible();
   await tabs.getByRole("tab", { name: "Memories", exact: true }).click();
@@ -564,9 +564,7 @@ test("a failed session lookup offers recovery instead of a permanent loading scr
   await expect(
     page.getByText("Fixture connection failed", { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Rejoin with mobile number" }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Rejoin game" })).toBeVisible();
   backend.verify();
 });
 
@@ -841,13 +839,17 @@ test("host management tabs expose schedule editing and active-session settings",
     .click();
 
   const tabs = page.getByRole("tablist", {
-    name: "Host management sections",
+    name: "Host workspace sections",
   });
   await expect(tabs.getByRole("tab")).toHaveCount(5);
-  await tabs.getByRole("tab", { name: "Game schedule", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Game schedule", exact: true }),
-  ).toBeVisible();
+  await tabs.getByRole("tab", { name: "Schedule", exact: true }).click();
+  const schedule = page.getByRole("list", { name: "Running order" });
+  const firstRound = schedule
+    .getByRole("listitem")
+    .filter({ hasText: "Make an entrance" })
+    .first();
+  await expect(firstRound).toBeVisible();
+  await firstRound.getByText("Round 1 Make an entrance").click();
   await expect(
     page.getByRole("button", { name: "Edit Make an entrance", exact: true }),
   ).toBeVisible();
@@ -865,14 +867,15 @@ test("host management tabs expose schedule editing and active-session settings",
   await expect(editor).toHaveCount(0);
 
   await tabs.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.getByText("Game details", { exact: true }).click();
   await page.getByLabel("Game name").fill("Updated session name");
   await activateByKeyboard(
     page,
-    page.getByRole("button", { name: "Save session settings", exact: true }),
+    page.getByRole("button", { name: "Save changes", exact: true }),
   );
-  await expect(page.getByRole("status")).toContainText(
-    "Session settings updated.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Session settings updated." }),
+  ).toBeVisible();
   expect(
     backend.requests.find(
       (request) =>
@@ -1218,7 +1221,7 @@ test("host roster tab edits player names, moves players and creates teams", asyn
   ];
   await page.goto(`#/host/live/${sessionId}`);
   await page.getByRole("button", { name: "Host", exact: true }).click();
-  const tabs = page.getByRole("tablist", { name: "Host management sections" });
+  const tabs = page.getByRole("tablist", { name: "Host workspace sections" });
   const first = tabs.getByRole("tab", { name: "Control overrides" });
   await first.focus();
   await page.keyboard.press("ArrowRight");

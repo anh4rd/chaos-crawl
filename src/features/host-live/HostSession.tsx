@@ -1009,7 +1009,13 @@ export default function HostSession({ sessionId }: { sessionId: string }) {
       currentRoundPointsAwarded={currentRoundPointsAwarded}
       roundClockText={roundClockText}
       busy={busy}
-      moveToRound={moveToRound}
+      moveToRound={(nextRound, confirmedOverride, forceBreakMinutes) => {
+        void moveToRound(nextRound, confirmedOverride, forceBreakMinutes).then(
+          (outcome) => {
+            if (outcome === "moved") restoreFocus();
+          },
+        );
+      }}
       breakResumeRound={breakResumeRound}
       requestMoveToRound={requestMoveToRound}
       totalRounds={mainRounds.length}
