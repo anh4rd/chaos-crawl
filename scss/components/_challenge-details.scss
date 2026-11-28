@@ -1,0 +1,21 @@
+@use "../variables/layout";
+@use "../variables/fonts";
+
+.challenge-details {
+  min-width: 0;
+  margin-top: layout.$pixel-unit * 2;
+  overflow-wrap: anywhere;
+  &__list {
+    margin: layout.$pixel-unit * 2 0;
+    font-size: fonts.$size-small;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  &__list dt {
+    margin-top: layout.$pixel-unit * 2;
+    font-weight: fonts.$weight-action;
+  }
+  &__list dd {
+    margin: 0;
+  }
+}

@@ -37,68 +37,120 @@ function isExploreIdea(value: unknown): value is ExploreIdea {
       value.tags.every((tag) => typeof tag === "string"))
   );
 }
+function withTaskDetails(task: Task, value: object): Task {
+  const result = { ...task };
+  if (
+    "vibe" in value &&
+    Array.isArray(value.vibe) &&
+    value.vibe.every((item) => typeof item === "string")
+  )
+    result.vibe = value.vibe;
+  if (
+    "accessibility" in value &&
+    Array.isArray(value.accessibility) &&
+    value.accessibility.every((item) => typeof item === "string")
+  )
+    result.accessibility = value.accessibility;
+  if (
+    "equipment" in value &&
+    Array.isArray(value.equipment) &&
+    value.equipment.every((item) => typeof item === "string")
+  )
+    result.equipment = value.equipment;
+  if (
+    "setup" in value &&
+    typeof value.setup === "string" &&
+    !["none", "basic", "some"].includes(value.setup)
+  )
+    result.setup = value.setup;
+  if ("prep" in value && typeof value.prep === "string")
+    result.prep = value.prep;
+  if ("instructions" in value && typeof value.instructions === "string")
+    result.instructions = value.instructions;
+  if (
+    "evidenceRequired" in value &&
+    typeof value.evidenceRequired === "boolean"
+  )
+    result.evidenceRequired =
+      task.kind === "main" ? value.evidenceRequired : true;
+  if ("preGame" in value && typeof value.preGame === "boolean")
+    result.preGame = value.preGame;
+  if (
+    "secretResponseMode" in value &&
+    (value.secretResponseMode === "media" ||
+      value.secretResponseMode === "text")
+  )
+    result.secretResponseMode = value.secretResponseMode;
+  return result;
+}
 export function communityPlanTask(
   submission: CommunityPlanTask,
   kind: TaskKind,
 ): Task {
   const payload = submission.payload ?? {};
-  return {
-    id: `community-${submission.id}`,
-    title: String(submission.title),
-    description: String(submission.description ?? ""),
-    kind,
-    minutes: Math.max(1, Number(payload.minutes ?? 10)),
-    prepMinutes: Number(payload.prepMinutes ?? 0) || undefined,
-    performanceMinutes: Number(payload.performanceMinutes ?? 0) || undefined,
-    points: Math.max(0, Number(payload.points ?? 20)),
-    vibe: Array.isArray(payload.tags)
-      ? payload.tags.map(String)
-      : ["community"],
-    accessibility: ["seated-option", "low-noise-option"],
-    equipment: [],
-    setup:
-      payload.setup === "basic"
-        ? "Prepare the basic equipment needed for this challenge."
-        : payload.setup === "some"
-          ? "Some preparation may be needed before this challenge."
-          : "No special setup.",
-    prep:
-      payload.setup === "none"
-        ? "No preparation required."
-        : "Check the challenge setup before the event.",
-    evidenceRequired: kind !== "main",
-    tags: Array.isArray(payload.tags)
-      ? payload.tags.map(String)
-      : ["Community"],
-  };
+  return withTaskDetails(
+    {
+      id: `community-${submission.id}`,
+      title: String(submission.title),
+      description: String(submission.description ?? ""),
+      kind,
+      minutes: Math.max(1, Number(payload.minutes ?? 10)),
+      prepMinutes: Number(payload.prepMinutes ?? 0) || undefined,
+      performanceMinutes: Number(payload.performanceMinutes ?? 0) || undefined,
+      points: Math.max(0, Number(payload.points ?? 20)),
+      vibe: Array.isArray(payload.tags)
+        ? payload.tags.map(String)
+        : ["community"],
+      accessibility: ["seated-option", "low-noise-option"],
+      equipment: [],
+      setup:
+        payload.setup === "basic"
+          ? "Prepare the basic equipment needed for this challenge."
+          : payload.setup === "some"
+            ? "Some preparation may be needed before this challenge."
+            : "No special setup.",
+      prep:
+        payload.setup === "none"
+          ? "No preparation required."
+          : "Check the challenge setup before the event.",
+      evidenceRequired: kind !== "main",
+      tags: Array.isArray(payload.tags)
+        ? payload.tags.map(String)
+        : ["Community"],
+    },
+    payload,
+  );
 }
 function taskFromExploreIdea(
   idea: ExploreIdea,
   kind: TaskKind,
   id: string,
 ): Task {
-  return {
-    id,
-    title: idea.title,
-    description: idea.description,
-    kind,
-    minutes: Math.max(1, Number(idea.minutes) || 10),
-    prepMinutes: Number(idea.prepMinutes ?? 0) || undefined,
-    performanceMinutes: Number(idea.performanceMinutes ?? 0) || undefined,
-    points: Math.max(0, Number(idea.points) || 0),
-    vibe: idea.tags ?? [],
-    accessibility: ["seated-option", "low-noise-option"],
-    equipment: [],
-    setup:
-      idea.setup === "basic"
-        ? "Prepare basic equipment."
-        : idea.setup === "some"
-          ? "Some preparation may be needed."
-          : "No special setup.",
-    prep: "No preparation required.",
-    evidenceRequired: kind !== "main",
-    tags: idea.tags ?? [],
-  };
+  return withTaskDetails(
+    {
+      id,
+      title: idea.title,
+      description: idea.description,
+      kind,
+      minutes: Math.max(1, Number(idea.minutes) || 10),
+      prepMinutes: Number(idea.prepMinutes ?? 0) || undefined,
+      performanceMinutes: Number(idea.performanceMinutes ?? 0) || undefined,
+      points: Math.max(0, Number(idea.points) || 0),
+      vibe: idea.tags ?? [],
+      accessibility: ["seated-option", "low-noise-option"],
+      equipment: [],
+      setup:
+        idea.setup === "basic"
+          ? "Prepare basic equipment."
+          : idea.setup === "some"
+            ? "Some preparation may be needed."
+            : "No special setup.",
+      prep: "No preparation required.",
+      evidenceRequired: kind !== "main",
+      tags: idea.tags ?? [],
+    },
+    idea,
+  );
 }
 export function explorePlanTask(json: string, kind: TaskKind): Task {
   const idea: unknown = JSON.parse(json);
@@ -187,35 +239,7 @@ export function savedFavouriteTasks(favourites: Favourite[]) {
       invalid[data.kind] += 1;
       continue;
     }
-    const task = taskFromExploreIdea(data, data.kind, favourite.item_id);
-    if (
-      "vibe" in data &&
-      Array.isArray(data.vibe) &&
-      data.vibe.every((value) => typeof value === "string")
-    )
-      task.vibe = data.vibe;
-    if (
-      "accessibility" in data &&
-      Array.isArray(data.accessibility) &&
-      data.accessibility.every((value) => typeof value === "string")
-    )
-      task.accessibility = data.accessibility;
-    if (
-      "equipment" in data &&
-      Array.isArray(data.equipment) &&
-      data.equipment.every((value) => typeof value === "string")
-    )
-      task.equipment = data.equipment;
-    if (
-      "setup" in data &&
-      typeof data.setup === "string" &&
-      !["none", "basic", "some"].includes(data.setup)
-    )
-      task.setup = data.setup;
-    if ("prep" in data && typeof data.prep === "string") task.prep = data.prep;
-    if ("instructions" in data && typeof data.instructions === "string")
-      task.instructions = data.instructions;
-    tasks.push(task);
+    tasks.push(taskFromExploreIdea(data, data.kind, favourite.item_id));
   }
   return { tasks, invalid };
 }

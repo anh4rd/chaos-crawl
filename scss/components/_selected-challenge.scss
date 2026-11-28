@@ -3,7 +3,8 @@
 @use "../variables/fonts";
 
 .selected-challenge {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: (layout.$pixel-unit * 2);
   margin: (layout.$pixel-unit * 2) 0;
@@ -46,6 +47,8 @@
     flex: 1;
     flex-direction: column;
     gap: (layout.$pixel-unit * 0.75);
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
   &__copy strong {
     font-size: fonts.$size-small;
@@ -57,5 +60,6 @@
   &__actions {
     display: flex;
     gap: (layout.$pixel-unit * 0.5);
+    justify-self: end;
   }
 }

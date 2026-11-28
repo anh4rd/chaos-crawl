@@ -3,6 +3,7 @@ import { defaultForm, taskLibrary } from "./catalog";
 import {
   createPlanWrite,
   derivePlan,
+  editPlanChallenge,
   hydratePlan,
   initialSchedule,
   secretMissionPointsIssue,
@@ -14,6 +15,207 @@ import {
   explorePlanTask,
   savedFavouriteTasks,
 } from "./planImports";
+
+it("keeps edited library details in the plan without selecting an unused challenge", () => {
+  const original = taskLibrary[0];
+  const edited = {
+    ...original,
+    description: "New description",
+    instructions: "Take a team photo.",
+    equipment: ["Camera", "Fruit"],
+    setup: "Prepare a table.",
+    prep: "Bring fruit.",
+    points: 0,
+    evidenceRequired: true,
+  };
+  const form = { ...defaultForm, selectedMain: [], schedule: [] };
+  const updated = editPlanChallenge(form, original, edited);
+  expect(updated.selectedMain).toEqual([]);
+  expect(updated.schedule).toEqual([]);
+  expect(
+    derivePlan(updated).allTasks.find((task) => task.id === edited.id),
+  ).toEqual(edited);
+  const saved = createPlanWrite(updated, "host", "draft");
+  const reopened = hydratePlan({
+    id: "plan",
+    ...saved,
+    plan_data: { ...saved.plan_data },
+  });
+  expect(reopened.customTasks).toContainEqual(edited);
+});
+
+it("updates linked phase names and timing while preserving unrelated schedule rows and artwork", () => {
+  const original = { ...taskLibrary[0], prepMinutes: 4, performanceMinutes: 6 };
+  const form = {
+    ...defaultForm,
+    selectedMain: [original.id],
+    customTasks: [original, { ...taskLibrary[1], id: "another-custom-task" }],
+    challengeArtUrls: { [original.id]: "openmoji:1F34D" },
+    schedule: [
+      {
+        id: "prep",
+        type: "challenge" as const,
+        taskId: original.id,
+        phase: "prep" as const,
+        title: `${original.title} — Player prep`,
+        duration: 4,
+      },
+      {
+        id: "performance",
+        type: "challenge" as const,
+        taskId: original.id,
+        phase: "performance" as const,
+        title: "Custom round label",
+        duration: 6,
+      },
+      { id: "break", type: "break" as const, title: "Break", duration: 10 },
+    ],
+  };
+  const updated = editPlanChallenge(form, original, {
+    ...original,
+    title: "Fruit challenge",
+    prepMinutes: 8,
+    performanceMinutes: 12,
+  });
+  expect(updated.schedule).toEqual([
+    {
+      ...form.schedule[0],
+      title: "Fruit challenge — Player prep",
+      duration: 8,
+    },
+    { ...form.schedule[1], duration: 12 },
+    form.schedule[2],
+  ]);
+  expect(updated.challengeArtUrls).toEqual(form.challengeArtUrls);
+  expect(updated.customTasks.map((task) => task.id)).toEqual(
+    form.customTasks.map((task) => task.id),
+  );
+  const singlePhase = editPlanChallenge(updated, updated.customTasks[0], {
+    ...updated.customTasks[0],
+    prepMinutes: undefined,
+    performanceMinutes: undefined,
+    minutes: 25,
+  });
+  expect(singlePhase.schedule).toHaveLength(2);
+  expect(singlePhase.schedule[0]).toMatchObject({
+    taskId: original.id,
+    title: "Fruit challenge",
+    duration: 25,
+  });
+  expect(singlePhase.schedule[0].phase).toBeUndefined();
+  expect(singlePhase.schedule[1]).toEqual(form.schedule[2]);
+});
+
+it("attaches an edited unlinked schedule challenge so its complete details are saved", () => {
+  const row = {
+    id: "custom",
+    type: "challenge" as const,
+    title: "New challenge",
+    duration: 15,
+  };
+  const original = {
+    ...taskLibrary[0],
+    id: "schedule-custom",
+    title: row.title,
+    minutes: row.duration,
+  };
+  const edited = {
+    ...original,
+    title: "Custom game",
+    instructions: "Follow these steps.",
+  };
+  const form = editPlanChallenge(
+    { ...defaultForm, selectedMain: [], schedule: [row] },
+    original,
+    edited,
+  );
+  expect(form.schedule[0]).toMatchObject({
+    id: row.id,
+    taskId: edited.id,
+    title: edited.title,
+  });
+  expect(
+    createPlanWrite(form, "host", "draft").plan_data.selectedTasks,
+  ).toContainEqual(edited);
+});
+
+it("updates pre-game names and shared secret points without rewriting unrelated durations", () => {
+  const original = taskLibrary[0];
+  const form = {
+    ...defaultForm,
+    preGameEnabled: true,
+    preGameTaskId: original.id,
+    schedule: [
+      {
+        id: "pregame",
+        type: "pregame" as const,
+        title: `Pre-game: ${original.title}`,
+        duration: 0,
+        taskId: original.id,
+      },
+      {
+        id: "round",
+        type: "challenge" as const,
+        title: original.title,
+        duration: 42,
+        taskId: original.id,
+      },
+    ],
+  };
+  const updated = editPlanChallenge(form, original, {
+    ...original,
+    title: "New title",
+  });
+  expect(updated.schedule.map((item) => item.title)).toEqual([
+    "Pre-game: New title",
+    "New title",
+  ]);
+  expect(updated.schedule[1].duration).toBe(42);
+  const secret = { ...original, id: "secret", kind: "secret" as const };
+  expect(
+    editPlanChallenge(form, secret, { ...secret, points: 0 })
+      .secretMissionPoints,
+  ).toBe(0);
+});
+
+it("preserves all available saved challenge metadata when importing into setup", () => {
+  const task = {
+    ...taskLibrary[0],
+    instructions: "Full instructions",
+    preGame: true,
+    evidenceRequired: true,
+    secretResponseMode: "text" as const,
+  };
+  expect(
+    savedFavouriteTasks([
+      { id: "favourite", item_type: "task", item_id: task.id, item_data: task },
+    ]).tasks,
+  ).toContainEqual(task);
+  expect(explorePlanTask(JSON.stringify(task), "main")).toEqual({
+    ...task,
+    id: `explore-${task.id}`,
+  });
+  expect(
+    communityPlanTask(
+      {
+        id: task.id,
+        title: task.title,
+        description: task.description,
+        status: "approved",
+        payload: task,
+      },
+      "main",
+    ),
+  ).toMatchObject({
+    instructions: task.instructions,
+    equipment: task.equipment,
+    setup: task.setup,
+    prep: task.prep,
+    accessibility: task.accessibility,
+    evidenceRequired: true,
+    preGame: true,
+  });
+});
 
 it("saves one editable point value for every secret mission without changing other tasks", () => {
   const secrets = taskLibrary.filter((task) => task.kind === "secret");

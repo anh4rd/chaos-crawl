@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import HostWorkspace from "../host-workspace/HostWorkspace";
 import ChallengeLibrary from "./ChallengeLibrary";
+import ChallengeEditor from "./ChallengeEditor";
 import GameOptions from "./GameOptions";
 import LaunchSummary from "./LaunchSummary";
 import PlayerInvites from "./PlayerInvites";
@@ -25,7 +26,11 @@ import { usePlanSchedule } from "./usePlanSchedule";
 import { usePlanSave } from "./usePlanSave";
 import { usePlanPhoto } from "./usePlanPhoto";
 import { usePlanCatalogue } from "./usePlanCatalogue";
-import { derivePlan, unlinkedScheduleTask } from "./planModel";
+import {
+  derivePlan,
+  editPlanChallenge,
+  unlinkedScheduleTask,
+} from "./planModel";
 import {
   changePlanChallengeKind,
   favouriteTaskId,
@@ -61,6 +66,13 @@ export default function PlanEditor({
   const [sourceError, setSourceError] = useState("");
   const [notice, setNotice] = useState("");
   const [dragged, setDragged] = useState<string | null>(null);
+  const [editingChallenge, setEditingChallenge] = useState<Task | null>(null);
+  function editChallenge(task: Task) {
+    setEditingChallenge({
+      ...task,
+      points: task.kind === "secret" ? form.secretMissionPoints : task.points,
+    });
+  }
   const update = <K extends keyof SetupForm>(key: K, value: SetupForm[K]) =>
     setForm((old) => ({ ...old, [key]: value }));
   const {
@@ -333,6 +345,21 @@ export default function PlanEditor({
         />
       }
     >
+      {editingChallenge && (
+        <ChallengeEditor
+          task={editingChallenge}
+          onClose={() => setEditingChallenge(null)}
+          onSave={(task) => {
+            setForm((current) =>
+              editPlanChallenge(current, editingChallenge, task),
+            );
+            setEditingChallenge(null);
+            setNotice(
+              `Updated “${task.title}”. Save the plan to keep your changes.`,
+            );
+          }}
+        />
+      )}
       {(error || sourceError) && (
         <FeedbackNotice tone="error" role="alert">
           {error || sourceError}
@@ -428,6 +455,7 @@ export default function PlanEditor({
               moveTask={moveTask}
               selectTask={selectTask}
               changeType={changeType}
+              onEdit={editChallenge}
               changeSecretResponseMode={(task, mode) =>
                 setForm((current) => ({
                   ...current,
@@ -495,6 +523,7 @@ export default function PlanEditor({
               deleteScheduleItem={deleteScheduleItem}
               changeType={changeType}
               changeUnlinkedType={changeUnlinkedType}
+              onEdit={editChallenge}
             />
           )}
 
@@ -511,6 +540,7 @@ export default function PlanEditor({
               setCustomDesc={setCustomDesc}
               setNotice={setNotice}
               changeType={changeType}
+              onEdit={editChallenge}
             />
           )}
 
@@ -526,6 +556,12 @@ export default function PlanEditor({
               equipment={equipment}
               preparation={preparation}
               changeType={changeType}
+              onEdit={editChallenge}
+              preGameTask={
+                form.preGameEnabled
+                  ? libraryTasks.find((task) => task.id === form.preGameTaskId)
+                  : undefined
+              }
             />
           )}
         </PlanBuilder>

@@ -6,6 +6,7 @@ import { Field } from "../../components/ui/Field";
 import Icon from "../../components/ui/Icon";
 import { Toggle } from "../../components/ui/Toggle";
 import ChallengeTypeActions from "./ChallengeTypeActions";
+import ChallengeDetails from "./ChallengeDetails";
 import { type SetupForm, type Task, type TaskKind } from "./types";
 
 interface PlayerInvitesProps {
@@ -20,6 +21,7 @@ interface PlayerInvitesProps {
   setCustomDesc: Dispatch<SetStateAction<string>>;
   setNotice: Dispatch<SetStateAction<string>>;
   changeType: (task: Task, kind: TaskKind) => void;
+  onEdit: (task: Task) => void;
 }
 
 export default function PlayerInvites({
@@ -34,7 +36,9 @@ export default function PlayerInvites({
   setCustomDesc,
   setNotice,
   changeType,
+  onEdit,
 }: PlayerInvitesProps) {
+  const preGameTask = allTasks.find((task) => task.id === form.preGameTaskId);
   return (
     <ContentPanel variant="section">
       <Explainer>
@@ -72,6 +76,13 @@ export default function PlayerInvites({
               <strong>{t.title}</strong>
               <p>{t.prep}</p>
               <ChallengeTypeActions task={t} onChange={changeType} />
+              <ChallengeDetails
+                task={t}
+                points={
+                  t.kind === "secret" ? form.secretMissionPoints : t.points
+                }
+                onEdit={onEdit}
+              />
             </div>
           ))
         ) : (
@@ -118,6 +129,9 @@ export default function PlayerInvites({
                   ))}
               </select>
             </Field>
+            {preGameTask && (
+              <ChallengeDetails task={preGameTask} onEdit={onEdit} />
+            )}
             <form
               className="challenge-form"
               onSubmit={(e) => {

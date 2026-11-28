@@ -22,6 +22,7 @@ interface ChallengeLibraryProps {
   moveTask: (taskId: string, direction: -1 | 1) => void;
   selectTask: (task: Task) => void;
   changeType: (task: Task, kind: TaskKind) => void;
+  onEdit: (task: Task) => void;
   changeSecretResponseMode: (task: Task, mode: "media" | "text") => void;
   selectedKind: (task: Task) => TaskKind | undefined;
   favouritesOnly: boolean;
@@ -52,6 +53,7 @@ export default function ChallengeLibrary({
   moveTask,
   selectTask,
   changeType,
+  onEdit,
   changeSecretResponseMode,
   selectedKind,
   favouritesOnly,
@@ -140,6 +142,7 @@ export default function ChallengeLibrary({
                   moveTask={moveTask}
                   selectTask={selectTask}
                   changeType={changeType}
+                  onEdit={onEdit}
                   changeSecretResponseMode={changeSecretResponseMode}
                 />
               );
@@ -220,6 +223,7 @@ export default function ChallengeLibrary({
                   selectTask={selectTask}
                   changeType={changeType}
                   selectedKind={selectedKind(task)}
+                  onEdit={onEdit}
                 />
               );
             })}

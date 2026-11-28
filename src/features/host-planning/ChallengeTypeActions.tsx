@@ -34,7 +34,9 @@ export default function ChallengeTypeActions({
             aria-label={`${inPlan ? "Change" : "Add"} ${task.title} ${inPlan ? "to" : "as"} ${kind.label}`}
             onClick={() => onChange(task, kind.value)}
           >
-            {inPlan ? "Change to" : "Add as"} {kind.label}
+            <span>
+              {inPlan ? "Change to" : "Add as"} {kind.label}
+            </span>
           </Button>
         ))}
     </fieldset>

@@ -12,6 +12,8 @@ import ControlRow from "../../components/ui/ControlRow";
 import { Field } from "../../components/ui/Field";
 import PlanNavigation from "../host-planning/PlanNavigation";
 import ChallengeTypeActions from "../host-planning/ChallengeTypeActions";
+import ChallengeDetails from "../host-planning/ChallengeDetails";
+import ChallengeEditor from "../host-planning/ChallengeEditor";
 import { taskLibrary } from "../host-planning/catalog";
 import HostPatternPreview from "./HostPatternPreview";
 import ExampleGrid from "./ExampleGrid";
@@ -20,6 +22,7 @@ export default function PlanningPrimitivesExample() {
   const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState(false);
   const [exampleTask, setExampleTask] = useState(taskLibrary[0]);
+  const [editingChallenge, setEditingChallenge] = useState(false);
   return (
     <>
       <Example
@@ -178,6 +181,20 @@ export default function PlanningPrimitivesExample() {
               setExampleTask((task) => ({ ...task, kind }))
             }
           />
+          <ChallengeDetails
+            task={exampleTask}
+            onEdit={() => setEditingChallenge(true)}
+          />
+          {editingChallenge && (
+            <ChallengeEditor
+              task={exampleTask}
+              onClose={() => setEditingChallenge(false)}
+              onSave={(task) => {
+                setExampleTask(task);
+                setEditingChallenge(false);
+              }}
+            />
+          )}
         </HostPatternPreview>
       </Example>
       <Example

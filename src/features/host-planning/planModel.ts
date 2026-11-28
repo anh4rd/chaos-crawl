@@ -75,6 +75,94 @@ export function unlinkedScheduleTask(item: ScheduleItem): Task | undefined {
   };
 }
 
+export function editPlanChallenge(
+  form: SetupForm,
+  original: Task,
+  edited: Task,
+): SetupForm {
+  const linkedRows = form.schedule.filter(
+    (item) =>
+      item.type === "challenge" &&
+      (item.taskId === original.id ||
+        (!item.taskId && `schedule-${item.id}` === original.id)),
+  );
+  const timingChanged =
+    edited.minutes !== original.minutes ||
+    edited.prepMinutes !== original.prepMinutes ||
+    edited.performanceMinutes !== original.performanceMinutes;
+  const replacements =
+    timingChanged && linkedRows.length
+      ? challengeScheduleItems(edited, Date.now()).map((generated) => {
+          const existing = linkedRows.find(
+            (row) => row.phase === generated.phase,
+          );
+          if (!existing) return generated;
+          const originalTitle =
+            existing.phase === "prep"
+              ? `${original.title} — Player prep`
+              : existing.phase === "performance"
+                ? `${original.title} — Player performance`
+                : original.title;
+          return {
+            ...existing,
+            taskId: edited.id,
+            title:
+              existing.title === originalTitle
+                ? generated.title
+                : existing.title,
+            duration: generated.duration,
+          };
+        })
+      : [];
+  let replaced = false;
+  const schedule = form.schedule.flatMap((item) => {
+    if (linkedRows.includes(item)) {
+      if (timingChanged) {
+        if (replaced) return [];
+        replaced = true;
+        return replacements;
+      }
+      const originalTitle =
+        item.phase === "prep"
+          ? `${original.title} — Player prep`
+          : item.phase === "performance"
+            ? `${original.title} — Player performance`
+            : original.title;
+      const title =
+        item.phase === "prep"
+          ? `${edited.title} — Player prep`
+          : item.phase === "performance"
+            ? `${edited.title} — Player performance`
+            : edited.title;
+      return [
+        {
+          ...item,
+          taskId: edited.id,
+          title: item.title === originalTitle ? title : item.title,
+        },
+      ];
+    }
+    if (item.type === "pregame" && item.taskId === original.id) {
+      return [{ ...item, title: `Pre-game: ${edited.title}` }];
+    }
+    return [item];
+  });
+  return {
+    ...form,
+    customTasks: form.customTasks.some((task) => task.id === original.id)
+      ? form.customTasks.map((task) =>
+          task.id === original.id ? edited : task,
+        )
+      : [...form.customTasks, edited],
+    selectedMain: linkedRows.length
+      ? [...new Set([...form.selectedMain, edited.id])]
+      : form.selectedMain,
+    secretMissionPoints:
+      edited.kind === "secret" ? edited.points : form.secretMissionPoints,
+    schedule,
+  };
+}
+
 export function derivePlan(form: SetupForm) {
   const allTasks = [
     ...taskLibrary.map(

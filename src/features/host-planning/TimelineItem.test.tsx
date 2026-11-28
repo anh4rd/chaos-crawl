@@ -42,6 +42,7 @@ it.each([-1, 1] as const)(
         onDelete={vi.fn()}
         onChangeType={vi.fn()}
         onChangeUnlinkedType={vi.fn()}
+        onEdit={vi.fn()}
       />,
     );
     fireEvent.click(
@@ -84,6 +85,7 @@ it("lets hosts select a different OpenMoji for a scheduled challenge", () => {
       onDelete={vi.fn()}
       onChangeType={vi.fn()}
       onChangeUnlinkedType={vi.fn()}
+      onEdit={vi.fn()}
     />,
   );
   fireEvent.click(screen.getByText("Change emoji"));

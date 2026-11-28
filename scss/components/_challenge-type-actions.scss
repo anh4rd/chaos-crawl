@@ -9,8 +9,14 @@
   padding: 0;
   border: 0;
   & > .btn {
+    flex: 0 1 auto;
     min-width: 0;
     max-width: 100%;
+    height: auto;
     white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  & > .btn > span {
+    min-width: 0;
   }
 }

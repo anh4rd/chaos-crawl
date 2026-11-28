@@ -806,7 +806,7 @@ const notes: Record<string, { usage: string; dependencies: string }> = {
   },
   ChallengeTile: {
     usage:
-      "Planning challenge presentation with supplied selection/favourite state and type-change callbacks.",
+      "Planning challenge presentation with supplied selection/favourite state, type-change and edit callbacks. Full details are available in a native disclosure.",
     dependencies:
       "Core Task contract, shared Button/Icon and SCSS .challenge-tile; no queries.",
   },
@@ -824,9 +824,21 @@ const notes: Record<string, { usage: string; dependencies: string }> = {
   },
   ChallengeTypeActions: {
     usage:
-      "Controlled challenge-type actions; the local planning example updates local state only.",
+      "Controlled challenge-type actions with wrapping, content-sized labels; the local planning example updates local state only.",
     dependencies:
       "Task and callbacks supplied by the caller; shared Button and SCSS .challenge-type-actions. No persistence.",
+  },
+  ChallengeDetails: {
+    usage:
+      "Complete challenge metadata in a native disclosure with an explicit edit action, reused in library, selected, schedule, invitation and launch views. Secret mission points are supplied by the plan.",
+    dependencies:
+      "Task, effective points and edit callback; Disclosure, Button and owned challenge-details SCSS. Local planning example has no backend.",
+  },
+  ChallengeEditor: {
+    usage:
+      "Native modal editor for challenge copy, timing, points, equipment, setup, preparation, filters, tags and response settings. Cancel discards local drafts; Apply returns values to the caller. Secret points apply to all missions.",
+    dependencies:
+      "Shared Dialog, DialogPanel, Field, FormGrid, DialogActions and Button. Plan coordinator owns overrides and saving; the local planning example uses state only.",
   },
   PlanEditor: {
     usage:

@@ -67,6 +67,372 @@ async function start(page: Page, name = "Planning regression") {
     .first()
     .click();
 }
+
+test("complete challenge details stay editable across library, schedule, invites and launch", async ({
+  page,
+}, testInfo) => {
+  const backend = await installSessionBackend(page, {
+    host: true,
+    savedPlayer: false,
+  });
+  await start(page);
+  await section(page, "Main Challenges");
+  const original = page
+    .locator(".challenge-tile")
+    .filter({ hasText: "Hide a pineapple somewhere on your person" });
+  await activateByKeyboard(
+    page,
+    original.getByRole("button", {
+      name: "Edit details for Conceal a pineapple",
+    }),
+  );
+  const dialog = page.getByRole("dialog", {
+    name: "Edit challenge details",
+    exact: true,
+  });
+  await expect(
+    dialog.getByLabel("Challenge name", { exact: true }),
+  ).toBeFocused();
+  async function typeField(label: string, value: string) {
+    const numeric = [
+      "Duration (minutes)",
+      "Points",
+      "Player prep time (minutes)",
+      "Player performance time (minutes)",
+    ].includes(label);
+    const field = dialog.getByRole(numeric ? "spinbutton" : "textbox", {
+      name: new RegExp(`^${label.replace(/[()]/g, "\\$&")}`),
+    });
+    await tabTo(page, field);
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type(value);
+  }
+  await typeField("Challenge name", "Fruit teamwork");
+  await typeField("Description", "Create a fruit sculpture with your team.");
+  await typeField(
+    "Instructions",
+    "Build it together.\nPhotograph the finished sculpture.",
+  );
+  await typeField("Duration (minutes)", "25");
+  await typeField("Points", "0");
+  await typeField("Player prep time (minutes)", "5");
+  await typeField("Player performance time (minutes)", "20");
+  await typeField("Equipment", "Fruit\nCamera");
+  await typeField("Host setup", "Prepare a clean table.");
+  await typeField("Player preparation", "Bring two pieces of fruit.");
+  await typeField("Vibes", "creative\nsilly");
+  await typeField("Accessibility", "seated-option\nlow-noise-option");
+  await typeField("Tags", "Team\nPhoto");
+  await tabTo(
+    page,
+    dialog.getByRole("checkbox", { name: "Evidence required", exact: true }),
+  );
+  await page.keyboard.press("Space");
+  await activateByKeyboard(
+    page,
+    dialog.getByRole("button", { name: "Apply challenge changes" }),
+  );
+  await expect(dialog).toHaveCount(0);
+  const tile = page
+    .locator(".challenge-tile")
+    .filter({ hasText: "Create a fruit sculpture with your team." });
+  await expect(
+    tile.getByRole("button", { name: "Edit details for Fruit teamwork" }),
+  ).toBeFocused();
+
+  async function checkDetails(container: ReturnType<Page["locator"]>) {
+    const details = container.locator(".challenge-details").first();
+    await details
+      .getByText("Details for Fruit teamwork", { exact: true })
+      .click();
+    await expect(
+      details.getByText("Build it together.", { exact: false }),
+    ).toBeVisible();
+    await expect(
+      details.getByText("Fruit, Camera", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      details.getByText("Prepare a clean table.", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      details.getByText("Bring two pieces of fruit.", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      details.getByText("seated-option, low-noise-option", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      details.getByText("Team, Photo", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      details.locator("dd").filter({ hasText: /^0$/ }),
+    ).toBeVisible();
+    await expect(
+      details.getByRole("button", { name: "Edit details for Fruit teamwork" }),
+    ).toBeVisible();
+  }
+  await checkDetails(tile);
+  await section(page, "Schedule");
+  await page
+    .getByRole("combobox", { name: "Add a challenge", exact: true })
+    .selectOption("pineapple");
+  const rows = page.locator(".schedule-item").filter({
+    has: page.getByRole("button", {
+      name: "Edit details for Fruit teamwork",
+    }),
+  });
+  await expect(rows).toHaveCount(2);
+  await checkDetails(rows.first());
+  await expect(
+    rows
+      .first()
+      .getByLabel("Duration for Fruit teamwork — Player prep", { exact: true }),
+  ).toHaveValue("5");
+  await expect(
+    rows.last().getByLabel("Duration for Fruit teamwork — Player performance", {
+      exact: true,
+    }),
+  ).toHaveValue("20");
+  await section(page, "Invites");
+  await checkDetails(page.locator(".preparation-list").first());
+  await tabTo(
+    page,
+    page.getByRole("checkbox", {
+      name: /Add a challenge to complete before arriving/,
+    }),
+  );
+  await page.keyboard.press("Space");
+  await page
+    .getByRole("combobox", { name: "Choose pre-game task", exact: true })
+    .selectOption("pineapple");
+  await checkDetails(page.locator(".preparation-list").nth(1));
+  await section(page, "Review & Launch");
+  const summary = page.locator(".summary-section").filter({
+    has: page.getByRole("heading", { name: "Challenges in this game" }),
+  });
+  await checkDetails(summary);
+  await summary
+    .getByRole("button", { name: "Edit details for Fruit teamwork" })
+    .click();
+  await dialog
+    .getByRole("textbox", { name: "Description", exact: true })
+    .fill("This edit must be discarded.");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    summary.getByText("Create a fruit sculpture with your team.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await testInfo.attach("challenge-details", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect
+    .poll(
+      () =>
+        backend.requests.find(
+          (request) =>
+            request.name === "host_games" && request.method === "POST",
+        )?.body,
+    )
+    .toMatchObject({
+      plan_data: {
+        preGameTaskId: "pineapple",
+        customTasks: expect.arrayContaining([
+          expect.objectContaining({
+            id: "pineapple",
+            title: "Fruit teamwork",
+            instructions:
+              "Build it together.\nPhotograph the finished sculpture.",
+            equipment: ["Fruit", "Camera"],
+            points: 0,
+            prepMinutes: 5,
+            performanceMinutes: 20,
+            evidenceRequired: true,
+          }),
+        ]),
+        generatedEquipment: expect.arrayContaining(["Fruit", "Camera"]),
+        selectedTasks: expect.arrayContaining([
+          expect.objectContaining({ title: "Fruit teamwork" }),
+        ]),
+      },
+    });
+  backend.verify();
+});
+
+test("challenge type labels fit on every setup surface at narrow and wide widths", async ({
+  page,
+}, testInfo) => {
+  const backend = await installSessionBackend(page, {
+    host: true,
+    savedPlayer: false,
+  });
+  await start(page);
+  await section(page, "Main Challenges");
+  await page
+    .locator(".challenge-tile")
+    .filter({ hasText: "without disrupting other guests" })
+    .getByRole("button", { name: "Add Make the best noise as secret mission" })
+    .click();
+  await section(page, "Schedule");
+  await page
+    .getByRole("combobox", { name: "Add a challenge", exact: true })
+    .selectOption("pineapple");
+  for (const name of [
+    "Main Challenges",
+    "Side challenges",
+    "Secret missions",
+    "Schedule",
+    "Invites",
+    "Review & Launch",
+  ]) {
+    await section(page, name);
+    for (const width of [320, 393, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const results = await page
+        .locator(".challenge-type-actions .btn")
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const span = button.querySelector("span");
+            if (!span) throw new Error("Missing challenge type label.");
+            const range = document.createRange();
+            range.selectNodeContents(span);
+            const outer = button.getBoundingClientRect();
+            const label = range.getBoundingClientRect();
+            const group = button.parentElement?.getBoundingClientRect();
+            const style = getComputedStyle(button);
+            return {
+              label: button.textContent,
+              fits:
+                label.left >= outer.left &&
+                label.right <= outer.right + 1 &&
+                label.top >= outer.top &&
+                label.bottom <= outer.bottom + 1,
+              fitsGroup: group !== undefined && outer.width <= group.width + 1,
+              wraps: style.whiteSpace === "normal",
+            };
+          }),
+        );
+      expect(results.length).toBeGreaterThan(0);
+      for (const result of results)
+        expect(result, `${name} at ${width}px: ${result.label}`).toMatchObject({
+          fits: true,
+          fitsGroup: true,
+          wraps: true,
+        });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+  }
+  await page.setViewportSize({ width: 320, height: 900 });
+  await testInfo.attach("challenge-buttons-narrow", {
+    body: await page.screenshot({
+      path: testInfo.outputPath("challenge-buttons-320.png"),
+      fullPage: true,
+    }),
+    contentType: "image/png",
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await testInfo.attach("challenge-buttons-wide", {
+    body: await page.screenshot({
+      path: testInfo.outputPath("challenge-buttons-1280.png"),
+      fullPage: true,
+    }),
+    contentType: "image/png",
+  });
+  backend.verify();
+});
+
+test("secret and newly created schedule challenges have editable complete details", async ({
+  page,
+}) => {
+  const backend = await installSessionBackend(page, {
+    host: true,
+    savedPlayer: false,
+  });
+  await start(page);
+  await section(page, "Main Challenges");
+  await page
+    .locator(".challenge-tile")
+    .filter({ hasText: "without disrupting other guests" })
+    .getByRole("button", { name: "Add Make the best noise as secret mission" })
+    .click();
+  await section(page, "Secret missions");
+  const mission = page
+    .locator(".selected-challenge")
+    .filter({ hasText: "Make the best noise" });
+  await mission
+    .getByRole("button", { name: "Edit details for Make the best noise" })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "Edit challenge details",
+    exact: true,
+  });
+  await dialog.getByRole("spinbutton", { name: /^Points/ }).fill("31");
+  await dialog
+    .getByRole("textbox", { name: "Instructions", exact: true })
+    .fill("Write the secret password.");
+  await dialog
+    .getByRole("combobox", { name: /^Mission response/ })
+    .selectOption("text");
+  await dialog.getByRole("button", { name: "Apply challenge changes" }).click();
+  await expect(page.getByLabel("Points for each secret mission")).toHaveValue(
+    "31",
+  );
+  await expect(
+    mission.getByLabel("Mission response for Make the best noise"),
+  ).toHaveValue("text");
+  await section(page, "Schedule");
+  await page
+    .getByRole("button", { name: "Create challenge", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Edit details for New challenge" })
+    .click();
+  await dialog
+    .getByRole("textbox", { name: "Challenge name", exact: true })
+    .fill("Custom event challenge");
+  await dialog
+    .getByRole("textbox", { name: "Instructions", exact: true })
+    .fill("Complete all three steps.");
+  await dialog.getByRole("button", { name: "Apply challenge changes" }).click();
+  await expect(
+    page.getByLabel("Edit Custom event challenge", { exact: true }),
+  ).toHaveValue("Custom event challenge");
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect
+    .poll(
+      () =>
+        backend.requests.find(
+          (request) =>
+            request.name === "host_games" && request.method === "POST",
+        )?.body,
+    )
+    .toMatchObject({
+      plan_data: {
+        secretMissionPoints: 31,
+        selectedTasks: expect.arrayContaining([
+          expect.objectContaining({
+            title: "Make the best noise",
+            secretResponseMode: "text",
+            points: 31,
+            instructions: "Write the secret password.",
+          }),
+          expect.objectContaining({
+            title: "Custom event challenge",
+            kind: "main",
+            instructions: "Complete all three steps.",
+          }),
+        ]),
+      },
+    });
+  backend.verify();
+});
+
 test("the schedule ends with the side challenge and secret mission review", async ({
   page,
 }) => {
@@ -1076,7 +1442,10 @@ test("planning reorders side, secret and timeline items from the keyboard and sa
   const timelineTitles = page.locator(
     ".schedule-item__detail > strong, .schedule-item__title",
   );
-  await expect(timelineTitles).toHaveCount(4);
+  await expect(timelineTitles).toHaveCount(5);
+  await expect(timelineTitles.last()).toHaveText(
+    "Review side challenges and secret missions",
+  );
   await expect(
     page
       .locator(".schedule-item")

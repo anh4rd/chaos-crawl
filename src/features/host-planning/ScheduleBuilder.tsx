@@ -37,6 +37,7 @@ interface ScheduleBuilderProps {
   deleteScheduleItem: (itemId: string) => void;
   changeType: (task: Task, kind: TaskKind) => void;
   changeUnlinkedType: (item: ScheduleItem, kind: TaskKind) => void;
+  onEdit: (task: Task) => void;
 }
 
 export default function ScheduleBuilder({
@@ -60,6 +61,7 @@ export default function ScheduleBuilder({
   deleteScheduleItem,
   changeType,
   changeUnlinkedType,
+  onEdit,
 }: ScheduleBuilderProps) {
   return (
     <ContentPanel variant="section">
@@ -180,6 +182,7 @@ export default function ScheduleBuilder({
               onDelete={deleteScheduleItem}
               onChangeType={changeType}
               onChangeUnlinkedType={changeUnlinkedType}
+              onEdit={onEdit}
             />
           );
         })}

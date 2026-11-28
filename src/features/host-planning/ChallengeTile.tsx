@@ -2,6 +2,7 @@ import Icon from "../../components/ui/Icon";
 import Button from "../../components/ui/Button";
 import ChallengeArtwork from "../../components/challenge/ChallengeArtwork";
 import ChallengeTypeActions from "./ChallengeTypeActions";
+import ChallengeDetails from "./ChallengeDetails";
 import type { Task, TaskKind } from "./types";
 export default function ChallengeTile({
   task,
@@ -13,6 +14,7 @@ export default function ChallengeTile({
   selectTask,
   changeType,
   selectedKind,
+  onEdit,
 }: {
   task: Task;
   points: number;
@@ -23,6 +25,7 @@ export default function ChallengeTile({
   selectTask: (task: Task) => void;
   changeType: (task: Task, kind: TaskKind) => void;
   selectedKind: TaskKind | undefined;
+  onEdit: (task: Task) => void;
 }) {
   return (
     <article
@@ -63,6 +66,7 @@ export default function ChallengeTile({
           currentKind={selectedKind}
           inPlan={selectedKind !== undefined}
         />
+        <ChallengeDetails task={task} points={points} onEdit={onEdit} />
       </div>
       <Button
         variant="setup-select"

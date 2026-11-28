@@ -2,6 +2,7 @@ import Explainer from "../../components/ui/Explainer";
 import ContentPanel from "../../components/ui/ContentPanel";
 import Icon from "../../components/ui/Icon";
 import ChallengeTypeActions from "./ChallengeTypeActions";
+import ChallengeDetails from "./ChallengeDetails";
 import { type SetupForm, type Task, type TaskKind } from "./types";
 
 interface LaunchSummaryProps {
@@ -13,6 +14,8 @@ interface LaunchSummaryProps {
   equipment: string[];
   preparation: Task[];
   changeType: (task: Task, kind: TaskKind) => void;
+  onEdit: (task: Task) => void;
+  preGameTask?: Task;
 }
 
 export default function LaunchSummary({
@@ -24,6 +27,8 @@ export default function LaunchSummary({
   equipment,
   preparation,
   changeType,
+  onEdit,
+  preGameTask,
 }: LaunchSummaryProps) {
   return (
     <ContentPanel variant="section">
@@ -71,6 +76,30 @@ export default function LaunchSummary({
         </div>
       </div>
       <div className="summary-section">
+        <h3>Challenges in this game</h3>
+        {[
+          ...selectedMainTasks,
+          ...sideTasks,
+          ...secretTasks,
+          ...(preGameTask &&
+          !selectedMainTasks.some((task) => task.id === preGameTask.id)
+            ? [preGameTask]
+            : []),
+        ].map((task) => (
+          <div key={task.id}>
+            <h4>{task.title}</h4>
+            <ChallengeTypeActions task={task} onChange={changeType} />
+            <ChallengeDetails
+              task={task}
+              points={
+                task.kind === "secret" ? form.secretMissionPoints : task.points
+              }
+              onEdit={onEdit}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="summary-section">
         <h3>Equipment list</h3>
         {equipment.length ? (
           <ul>
@@ -91,6 +120,13 @@ export default function LaunchSummary({
                 <strong>{t.title}:</strong> {t.prep}
               </p>
               <ChallengeTypeActions task={t} onChange={changeType} />
+              <ChallengeDetails
+                task={t}
+                points={
+                  t.kind === "secret" ? form.secretMissionPoints : t.points
+                }
+                onEdit={onEdit}
+              />
             </div>
           ))
         ) : (

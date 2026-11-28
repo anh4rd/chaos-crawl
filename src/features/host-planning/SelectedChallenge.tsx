@@ -3,6 +3,7 @@ import Icon from "../../components/ui/Icon";
 import Button from "../../components/ui/Button";
 import ChallengeArtwork from "../../components/challenge/ChallengeArtwork";
 import ChallengeTypeActions from "./ChallengeTypeActions";
+import ChallengeDetails from "./ChallengeDetails";
 import FormLabel from "../../components/ui/FormLabel";
 import type { Task, TaskKind } from "./types";
 export default function SelectedChallenge({
@@ -17,6 +18,7 @@ export default function SelectedChallenge({
   selectTask,
   changeType,
   changeSecretResponseMode,
+  onEdit,
 }: {
   task: Task;
   points: number;
@@ -29,6 +31,7 @@ export default function SelectedChallenge({
   selectTask: (task: Task) => void;
   changeType: (task: Task, kind: TaskKind) => void;
   changeSecretResponseMode: (task: Task, mode: "media" | "text") => void;
+  onEdit: (task: Task) => void;
 }) {
   return (
     <article
@@ -56,6 +59,7 @@ export default function SelectedChallenge({
           {task.preGame ? " · PRE-GAME" : ""}
         </small>
         <ChallengeTypeActions task={task} onChange={changeType} />
+        <ChallengeDetails task={task} points={points} onEdit={onEdit} />
         {tab === "secret" && (
           <FormLabel>
             <span>Mission response</span>

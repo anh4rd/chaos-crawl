@@ -4,6 +4,7 @@ import Icon from "../../components/ui/Icon";
 import Button from "../../components/ui/Button";
 import ChallengeArtwork from "../../components/challenge/ChallengeArtwork";
 import ChallengeTypeActions from "./ChallengeTypeActions";
+import ChallengeDetails from "./ChallengeDetails";
 import { unlinkedScheduleTask } from "./planModel";
 import { timePlus } from "../../utils/dateTime";
 import {
@@ -34,6 +35,7 @@ export default function TimelineItem({
   onDelete,
   onChangeType,
   onChangeUnlinkedType,
+  onEdit,
 }: {
   item: ScheduleItem;
   index: number;
@@ -52,6 +54,7 @@ export default function TimelineItem({
   onDelete: (id: string) => void;
   onChangeType: (task: Task, kind: TaskKind) => void;
   onChangeUnlinkedType: (item: ScheduleItem, kind: TaskKind) => void;
+  onEdit: (task: Task) => void;
 }) {
   const [emojiSearch, setEmojiSearch] = useState("");
   const start = schedule
@@ -61,6 +64,7 @@ export default function TimelineItem({
     ? allTasks.find((candidate) => candidate.id === item.taskId)
     : undefined;
   const unlinkedTask = unlinkedScheduleTask(item);
+  const detailTask = task ?? unlinkedTask;
   const taskId = item.taskId;
   const automaticEmoji = task
     ? closestOpenMoji(item.title, task.description)
@@ -141,6 +145,7 @@ export default function TimelineItem({
               onChange={(_, kind) => onChangeUnlinkedType(item, kind)}
             />
           )}
+          {detailTask && <ChallengeDetails task={detailTask} onEdit={onEdit} />}
           {showEmojiPicker && task?.kind === "main" && taskId && (
             <div className="schedule-item__artwork">
               <ChallengeArtwork

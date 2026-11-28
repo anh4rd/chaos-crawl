@@ -309,6 +309,11 @@
     cursor: not-allowed;
   }
   &--setup-secondary {
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
     background: colors.$reference-code-copy;
     color: colors.$setup-secondary-text;
     border: (layout.$pixel-unit * 0.375) solid colors.$image-upload-border;

@@ -7,6 +7,40 @@ writes are included.
 
 ## In progress
 
+Host setup challenge details now use one backend-free disclosure and a native
+modal editor across library cards, selected challenges, schedule entries,
+preparation lists, pre-game selection and launch summaries. They expose
+description, instructions, timing phases, points, equipment, setup, preparation,
+vibes, accessibility, tags, evidence and mission response settings. Imports
+retain available metadata, including pre-game suggestions and response modes.
+Edits remain plan-local until Save; built-in and community source records are
+not changed. Secret mission points retain the existing shared-per-game contract.
+Editing a previously unlinked schedule challenge attaches a complete saved task.
+Name changes update automatic schedule labels while preserving custom labels;
+timing edits rebuild that challenge's phases without discarding unrelated rows,
+artwork or task identity. Unchanged timing preserves manual schedule durations.
+Challenge cards reserve the full content row for copy and controls so narrow
+desktop columns and phones no longer squeeze type labels between fixed icons.
+Type-switch labels wrap inside content-sized buttons without horizontal overflow.
+
+Verification passed 63 planning unit/component regressions and 46 mocked
+desktop/mobile planning journeys, including keyboard-only modal editing,
+cancel/focus recovery, saved command bodies and label bounds at 320, 393, 768 and
+1280 pixels. Build and lint pass with existing warnings. The older keyboard-order
+test now includes the fixed final-review row rather than expecting four total
+rows. No live backend writes or deployment are included.
+
+This slice exceeds the 800-line review nudge. Review map:
+
+- Presentation: `ChallengeDetails`, `ChallengeEditor`, their setup view call
+  sites and owned SCSS. Check complete metadata, native labels and modal focus.
+- Plan projection: `editPlanChallenge` and import metadata preservation. Check
+  task identity/order, phase durations, unlinked challenges and shared secret
+  points; unit tests and saved-payload browser assertions cover these boundaries.
+- References/regressions: local planning styleguide/catalogue and planning
+  tests. No connected controllers run in the local reference. Browser tests
+  measure label and container bounds and collect narrow/wide screenshots.
+
 Player notifications now record secret-mission delivery, round changes and
 final voting as in-app notices and queue generic PWA push alerts. The sender
 also dispatches due missions while the host screen is closed. Subscription
