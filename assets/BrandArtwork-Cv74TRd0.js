@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CU_pEDDh.js";var t=e();function n(){return(0,t.jsx)(`img`,{src:`/chaos-crawl/Title.png`,alt:`Anna's Chaos Crawl`,className:`brand-artwork`})}export{n as t};

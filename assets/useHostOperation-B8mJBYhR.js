@@ -1,0 +1,1 @@
+import{i as e,n as t}from"./jsx-runtime-CU_pEDDh.js";var n=e(t(),1);function r(){let e=(0,n.useRef)(!1),[t,r]=(0,n.useState)(!1);return{busy:t,setBusy:(0,n.useCallback)(t=>t&&e.current?!1:(e.current=t,r(t),!0),[])}}export{r as t};

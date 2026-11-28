@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CU_pEDDh.js";var t=e();function n({className:e=``,...n}){return(0,t.jsx)(`input`,{...n,className:`input ${e}`.trim()})}export{n as t};

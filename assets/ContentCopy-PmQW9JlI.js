@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CU_pEDDh.js";var t=e();function n({variant:e,className:n=``,...r}){return(0,t.jsx)(`div`,{...r,className:`content-copy content-copy--${e===`directory`?`directory`:`console`}${e===`console-list`?` content-copy--console-list`:``} ${n}`.trim()})}export{n as t};
